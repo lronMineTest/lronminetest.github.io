@@ -1,0 +1,1436 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="format-detection" content="telephone=no" />
+  <meta name="theme-color" content="#040805" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>IronMine · Админ-панель устава QA</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --emerald-light: #a6ffb8;
+      --emerald: #4aff7a;
+      --emerald-mid: #28d65a;
+      --bg-void: #040805;
+      --text-primary: #eef9f0;
+      --text-secondary: rgba(202, 228, 208, 0.78);
+      --text-muted: rgba(146, 178, 154, 0.62);
+      --danger: #ff6b5e;
+      --danger-soft: rgba(255, 107, 94, 0.16);
+      --danger-border: rgba(255, 107, 94, 0.44);
+      --warn: #ffca58;
+      --warn-soft: rgba(255, 202, 88, 0.14);
+      --warn-border: rgba(255, 202, 88, 0.42);
+
+      --glass-border: rgba(190, 255, 204, 0.16);
+      --glass-blur: blur(24px) saturate(180%);
+      --glass-blur-heavy: blur(34px) saturate(195%);
+      --glass-inset: inset 0 1px 1px rgba(255, 255, 255, 0.24), inset 0 -1px 1px rgba(74, 255, 122, 0.08);
+      --glass-inset-subtle: inset 0 1px 1px rgba(255, 255, 255, 0.14), inset 0 -1px 0 rgba(0, 0, 0, 0.25);
+
+      --spring: cubic-bezier(0.22, 1.25, 0.36, 1);
+      --spring-snappy: cubic-bezier(0.2, 1.32, 0.38, 1);
+      --app-vh: 100vh;
+      --app-vh: 100dvh;
+    }
+
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    html {
+      height: 100%;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(74, 255, 122, 0.38) transparent;
+    }
+
+    body {
+      background: var(--bg-void);
+      color: var(--text-primary);
+      font-family: 'Nunito', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif;
+      min-height: var(--app-vh);
+      padding: max(1.25rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) max(2.25rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(74, 255, 122, 0.28);
+      border-radius: 999px;
+      border: 2px solid transparent;
+      background-clip: padding-box;
+    }
+
+    /* Ambient background */
+    .ambient-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+      background:
+        radial-gradient(ellipse 58% 44% at 12% 24%, rgba(74, 255, 122, 0.16), transparent 62%),
+        radial-gradient(ellipse 52% 42% at 88% 72%, rgba(28, 198, 92, 0.15), transparent 58%),
+        linear-gradient(180deg, #050a06 0%, #030604 55%, #040905 100%);
+    }
+    .ambient-layer::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(120, 255, 154, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(120, 255, 154, 0.03) 1px, transparent 1px);
+      background-size: 64px 64px;
+      mask-image: radial-gradient(ellipse 75% 65% at 50% 45%, #000, transparent);
+      -webkit-mask-image: radial-gradient(ellipse 75% 65% at 50% 45%, #000, transparent);
+    }
+    .liquid-orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(86px);
+      opacity: 0.34;
+    }
+    .liquid-orb.a {
+      width: 420px; height: 420px; top: -120px; left: -90px;
+      background: radial-gradient(circle, rgba(74, 255, 122, 0.55), transparent 70%);
+      animation: floatA 18s ease-in-out infinite;
+    }
+    .liquid-orb.b {
+      width: 380px; height: 380px; bottom: -100px; right: -80px;
+      background: radial-gradient(circle, rgba(40, 214, 90, 0.45), transparent 70%);
+      animation: floatB 22s ease-in-out infinite;
+    }
+    @keyframes floatA { 0%,100%{transform:translate(0,0)} 50%{transform:translate(38px,26px)} }
+    @keyframes floatB { 0%,100%{transform:translate(0,0)} 50%{transform:translate(-30px,-24px)} }
+
+    /* Shared Liquid Glass card */
+    .glass-card {
+      position: relative;
+      border-radius: 28px;
+      background: linear-gradient(155deg, rgba(24, 42, 28, 0.56) 0%, rgba(10, 18, 12, 0.68) 60%, rgba(6, 12, 8, 0.78) 100%);
+      backdrop-filter: var(--glass-blur);
+      -webkit-backdrop-filter: var(--glass-blur);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--glass-inset), 0 24px 64px rgba(0, 0, 0, 0.55);
+      overflow: hidden;
+    }
+
+    /* Buttons */
+    .btn {
+      appearance: none;
+      -webkit-appearance: none;
+      border: 1px solid rgba(176, 255, 192, 0.22);
+      background: linear-gradient(155deg, rgba(32, 54, 38, 0.58), rgba(14, 24, 17, 0.72));
+      backdrop-filter: blur(18px) saturate(180%);
+      -webkit-backdrop-filter: blur(18px) saturate(180%);
+      color: var(--emerald-light);
+      border-radius: 14px;
+      padding: 0.62rem 1rem;
+      font: inherit;
+      font-size: 0.86rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      cursor: pointer;
+      box-shadow: var(--glass-inset), 0 8px 22px rgba(0, 0, 0, 0.34);
+      transition: transform 0.26s var(--spring-snappy), border-color 0.2s ease, filter 0.2s ease, background 0.2s ease;
+      touch-action: manipulation;
+      white-space: nowrap;
+      user-select: none;
+    }
+    .btn svg { width: 1rem; height: 1rem; flex-shrink: 0; }
+    .btn:hover:not(:disabled) {
+      border-color: rgba(130, 255, 158, 0.54);
+      transform: translateY(-1px);
+      color: #f0fff2;
+    }
+    .btn:active:not(:disabled) { transform: scale(0.96); transition-duration: 0.1s; }
+    .btn:disabled { opacity: 0.52; cursor: not-allowed; }
+    .btn.primary {
+      background: linear-gradient(135deg, rgba(166, 255, 184, 0.94), rgba(62, 240, 114, 0.9));
+      color: #061409;
+      border-color: rgba(235, 255, 238, 0.6);
+      box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.7), 0 10px 26px rgba(74, 255, 122, 0.26);
+    }
+    .btn.primary:hover:not(:disabled) { color: #041007; filter: brightness(1.06); }
+    .btn.danger {
+      background: linear-gradient(155deg, rgba(84, 30, 28, 0.65), rgba(44, 16, 15, 0.76));
+      border-color: var(--danger-border);
+      color: #ffd5d1;
+    }
+    .btn.sm { padding: 0.42rem 0.72rem; font-size: 0.78rem; border-radius: 11px; }
+    .btn.icon-only { width: 2.4rem; height: 2.4rem; padding: 0; }
+
+    .spinner {
+      width: 15px; height: 15px;
+      border: 2px solid currentColor;
+      border-right-color: transparent;
+      border-radius: 50%;
+      animation: spin 0.72s linear infinite;
+      flex-shrink: 0;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Form Controls */
+    .field { display: flex; flex-direction: column; gap: 0.34rem; }
+    .field label {
+      font-size: 0.76rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      color: var(--text-secondary);
+    }
+    .input, .textarea, .select {
+      width: 100%;
+      padding: 0.68rem 0.88rem;
+      border-radius: 14px;
+      border: 1px solid rgba(176, 255, 192, 0.2);
+      background: rgba(6, 12, 8, 0.66);
+      color: var(--text-primary);
+      font: inherit;
+      font-size: 0.94rem;
+      font-weight: 600;
+      outline: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .textarea { resize: vertical; min-height: 76px; line-height: 1.48; }
+    .input:focus, .textarea:focus, .select:focus {
+      border-color: rgba(74, 255, 122, 0.62);
+      box-shadow: 0 0 0 3px rgba(74, 255, 122, 0.14);
+    }
+    .input::placeholder, .textarea::placeholder { color: rgba(154, 186, 162, 0.5); font-weight: 500; }
+
+    .pwd-wrap { position: relative; display: flex; align-items: center; }
+    .pwd-wrap .input { padding-right: 3rem; }
+    .pwd-toggle {
+      position: absolute;
+      right: 0.45rem;
+      border: 0;
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      width: 2.2rem; height: 2.2rem;
+      border-radius: 10px;
+      display: grid; place-items: center;
+      transition: color 0.2s, background 0.2s;
+    }
+    .pwd-toggle:hover { color: var(--emerald); background: rgba(74, 255, 122, 0.1); }
+    .pwd-toggle svg { width: 1.15rem; height: 1.15rem; }
+
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      cursor: pointer;
+      user-select: none;
+    }
+    .check-row input[type="checkbox"] {
+      appearance: none;
+      width: 2.4rem;
+      height: 1.38rem;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(176, 255, 192, 0.24);
+      position: relative;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 0.25s, border-color 0.25s;
+    }
+    .check-row input[type="checkbox"]::after {
+      content: '';
+      position: absolute;
+      top: 2px; left: 2px;
+      width: 1.02rem; height: 1.02rem;
+      border-radius: 50%;
+      background: #c8decb;
+      transition: transform 0.34s var(--spring-snappy), background 0.2s;
+    }
+    .check-row input[type="checkbox"]:checked {
+      background: rgba(74, 255, 122, 0.32);
+      border-color: rgba(74, 255, 122, 0.72);
+    }
+    .check-row input[type="checkbox"]:checked::after {
+      transform: translateX(1.02rem);
+      background: var(--emerald);
+    }
+
+    /* Status Banners */
+    .status-banner {
+      padding: 0.78rem 1rem;
+      border-radius: 14px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      line-height: 1.45;
+      display: flex;
+      align-items: flex-start;
+      gap: 0.6rem;
+      animation: popIn 0.36s var(--spring) both;
+    }
+    .status-banner.error { background: var(--danger-soft); border: 1px solid var(--danger-border); color: #ffd5d1; }
+    .status-banner.success { background: rgba(74, 255, 122, 0.14); border: 1px solid rgba(74, 255, 122, 0.44); color: #d8ffe1; }
+    .status-banner.warn { background: var(--warn-soft); border: 1px solid var(--warn-border); color: #ffe7ac; }
+    .status-banner[hidden] { display: none !important; }
+    @keyframes popIn { from { opacity: 0; transform: translateY(-6px) scale(0.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
+
+    /* Views */
+    .wrap {
+      position: relative;
+      z-index: 1;
+      max-width: 1220px;
+      margin: 0 auto;
+    }
+
+    /* Login View */
+    .login-view {
+      min-height: calc(var(--app-vh) - 3rem);
+      display: grid;
+      place-items: center;
+      padding: 1rem 0;
+    }
+    .login-card {
+      width: min(520px, 100%);
+      padding: 1.8rem 1.7rem 1.7rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.1rem;
+      animation: popIn 0.6s var(--spring) both;
+    }
+    .brand-row {
+      display: flex;
+      align-items: center;
+      gap: 0.85rem;
+    }
+    .brand-icon {
+      width: 3.2rem; height: 3.2rem;
+      border-radius: 16px;
+      display: grid; place-items: center;
+      background: radial-gradient(circle at 28% 22%, rgba(166, 255, 184, 0.28), transparent 58%), linear-gradient(155deg, rgba(30, 56, 36, 0.72), rgba(10, 18, 12, 0.86));
+      border: 1px solid rgba(166, 255, 184, 0.28);
+      box-shadow: var(--glass-inset);
+      color: var(--emerald-light);
+      flex-shrink: 0;
+    }
+    .brand-icon svg { width: 1.65rem; height: 1.65rem; }
+    .brand-row h1 {
+      font-family: 'Fredoka', 'Nunito', sans-serif;
+      font-size: 1.5rem;
+      font-weight: 700;
+      line-height: 1.15;
+    }
+    .brand-row h1 span { color: var(--emerald); }
+    .brand-row p { font-size: 0.82rem; color: var(--text-secondary); margin-top: 0.16rem; }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
+    .login-hint {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      line-height: 1.48;
+      padding: 0.65rem 0.82rem;
+      border-radius: 12px;
+      background: rgba(6, 12, 8, 0.44);
+      border: 1px solid rgba(176, 255, 192, 0.1);
+    }
+    .login-hint code { color: var(--emerald-light); font-size: 0.76rem; }
+
+    /* Editor View */
+    .editor-view[hidden], .login-view[hidden] { display: none !important; }
+
+    .topbar {
+      position: sticky;
+      top: max(0.75rem, env(safe-area-inset-top));
+      z-index: 25;
+      padding: 0.85rem 1.05rem;
+      border-radius: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      margin-bottom: 1rem;
+      backdrop-filter: var(--glass-blur-heavy);
+      -webkit-backdrop-filter: var(--glass-blur-heavy);
+    }
+    .topbar-left { display: flex; align-items: center; gap: 0.75rem; min-width: 0; }
+    .topbar-title { font-family: 'Fredoka', 'Nunito', sans-serif; font-size: 1.15rem; font-weight: 700; line-height: 1.15; }
+    .repo-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      margin-top: 0.18rem;
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--emerald-light);
+      padding: 0.15rem 0.55rem;
+      border-radius: 999px;
+      background: rgba(74, 255, 122, 0.12);
+      border: 1px solid rgba(74, 255, 122, 0.28);
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .dirty-dot {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: var(--warn);
+      box-shadow: 0 0 8px var(--warn);
+      display: none;
+    }
+    .dirty-dot.visible { display: inline-block; }
+
+    .topbar-actions { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      gap: 0.45rem;
+      overflow-x: auto;
+      padding: 0.35rem;
+      border-radius: 18px;
+      background: rgba(12, 22, 15, 0.56);
+      border: 1px solid rgba(176, 255, 192, 0.14);
+      margin-bottom: 1rem;
+      scrollbar-width: none;
+    }
+    .tabs::-webkit-scrollbar { display: none; }
+    .tab-btn {
+      appearance: none;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-secondary);
+      font: inherit;
+      font-size: 0.84rem;
+      font-weight: 800;
+      padding: 0.52rem 0.95rem;
+      border-radius: 13px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 0.26s var(--spring-snappy), background 0.22s ease, color 0.2s ease, border-color 0.22s ease;
+    }
+    .tab-btn:hover { color: var(--text-primary); }
+    .tab-btn.active {
+      background: linear-gradient(145deg, rgba(74, 255, 122, 0.22), rgba(24, 58, 34, 0.6));
+      color: #f0fff2;
+      border-color: rgba(120, 255, 154, 0.38);
+      box-shadow: var(--glass-inset-subtle);
+    }
+    .tab-btn:active { transform: scale(0.96); }
+
+    .tab-panel[hidden] { display: none !important; }
+
+    /* Sections Editor Layout */
+    .sections-layout {
+      display: grid;
+      grid-template-columns: 270px minmax(0, 1fr);
+      gap: 1rem;
+      align-items: start;
+    }
+    .sidebar { padding: 0.9rem; display: flex; flex-direction: column; gap: 0.5rem; }
+    .sidebar-list { display: flex; flex-direction: column; gap: 0.4rem; }
+    .sec-nav-item {
+      appearance: none;
+      width: 100%;
+      text-align: left;
+      padding: 0.65rem 0.78rem;
+      border-radius: 14px;
+      border: 1px solid rgba(176, 255, 192, 0.1);
+      background: rgba(10, 18, 12, 0.45);
+      color: var(--text-primary);
+      font: inherit;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      transition: transform 0.25s var(--spring-snappy), border-color 0.2s ease, background 0.2s ease;
+    }
+    .sec-nav-item:hover { border-color: rgba(74, 255, 122, 0.32); background: rgba(20, 38, 24, 0.55); }
+    .sec-nav-item.active {
+      border-color: rgba(74, 255, 122, 0.55);
+      background: linear-gradient(145deg, rgba(44, 92, 54, 0.55), rgba(16, 34, 20, 0.72));
+      box-shadow: var(--glass-inset-subtle);
+    }
+    .sec-nav-code {
+      font-size: 0.72rem;
+      font-weight: 800;
+      color: var(--emerald);
+      padding: 0.14rem 0.42rem;
+      border-radius: 8px;
+      background: rgba(74, 255, 122, 0.12);
+      flex-shrink: 0;
+    }
+    .sec-nav-title {
+      font-size: 0.86rem;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      flex: 1;
+    }
+
+    .editor-panel { padding: 1.25rem; display: flex; flex-direction: column; gap: 1.1rem; }
+    .panel-title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      padding-bottom: 0.75rem;
+      border-bottom: 1px solid rgba(176, 255, 192, 0.12);
+    }
+    .panel-title-row h2 {
+      font-family: 'Fredoka', 'Nunito', sans-serif;
+      font-size: 1.18rem;
+      font-weight: 700;
+    }
+    .subhead {
+      font-size: 0.74rem;
+      font-weight: 800;
+      letter-spacing: 0.11em;
+      text-transform: uppercase;
+      color: var(--emerald);
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+    }
+    .subhead::before {
+      content: '';
+      width: 3px; height: 0.9em;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #b8ffc7, #27c854);
+    }
+
+    /* Rule editor cards */
+    .rule-card {
+      padding: 0.95rem;
+      border-radius: 18px;
+      background: rgba(12, 22, 15, 0.56);
+      border: 1px solid rgba(176, 255, 192, 0.14);
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+    }
+    .rule-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+    .rule-card-label {
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: var(--emerald-light);
+    }
+    .rule-card-actions { display: flex; gap: 0.35rem; }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: max(1.4rem, env(safe-area-inset-bottom));
+      z-index: 100;
+      padding: 0.72rem 1.25rem;
+      border-radius: 999px;
+      background: linear-gradient(155deg, rgba(28, 56, 34, 0.9), rgba(10, 22, 13, 0.94));
+      backdrop-filter: blur(22px) saturate(180%);
+      -webkit-backdrop-filter: blur(22px) saturate(180%);
+      border: 1px solid rgba(110, 255, 146, 0.48);
+      color: #ebffee;
+      font-weight: 800;
+      font-size: 0.86rem;
+      box-shadow: var(--glass-inset), 0 18px 40px rgba(0, 0, 0, 0.55);
+      transform: translate(-50%, 30px) scale(0.9);
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 0.44s var(--spring-snappy), opacity 0.24s ease;
+      max-width: calc(100vw - 2rem);
+      text-align: center;
+    }
+    .toast.error { border-color: var(--danger-border); color: #ffd5d1; background: rgba(54, 18, 16, 0.92); }
+    .toast.is-visible { opacity: 1; transform: translate(-50%, 0) scale(1); }
+
+    @media (max-width: 860px) {
+      .sections-layout { grid-template-columns: 1fr; }
+      .sidebar-list { flex-direction: row; overflow-x: auto; padding-bottom: 0.2rem; }
+      .sec-nav-item { width: auto; flex-shrink: 0; }
+    }
+    @media (max-width: 640px) {
+      .grid-2 { grid-template-columns: 1fr; }
+      .topbar { padding: 0.75rem 0.85rem; }
+      .topbar-actions { width: 100%; }
+      .topbar-actions .btn.primary { flex: 1; }
+      .login-card { padding: 1.35rem 1.15rem; }
+      .editor-panel { padding: 0.95rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="ambient-layer" aria-hidden="true">
+    <div class="liquid-orb a"></div>
+    <div class="liquid-orb b"></div>
+  </div>
+
+  <div class="wrap">
+    <!-- =========================
+         LOGIN / GITHUB CONNECTION
+         ========================= -->
+    <section class="login-view" id="loginView">
+      <div class="glass-card login-card">
+        <div class="brand-row">
+          <div class="brand-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 3h6l1 2h3a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1h-1v7a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4v-7H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h3l1-2Z"/>
+              <path d="M9 12h6"/><path d="M12 9v6"/>
+            </svg>
+          </div>
+          <div>
+            <h1>Iron<span>Mine</span> · Admin</h1>
+            <p>Подключение к GitHub Pages для редактирования устава QA</p>
+          </div>
+        </div>
+
+        <div class="status-banner" id="loginStatus" hidden></div>
+
+        <div class="field">
+          <label for="ghToken">GitHub Personal Access Token</label>
+          <div class="pwd-wrap">
+            <input class="input" id="ghToken" type="password" placeholder="ghp_... или github_pat_..." autocomplete="off" spellcheck="false" />
+            <button type="button" class="pwd-toggle" id="toggleTokenBtn" aria-label="Показать или скрыть токен">
+              <svg id="eyeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label for="ghOwner">Owner (владелец или owner/repo)</label>
+            <input class="input" id="ghOwner" type="text" placeholder="username" autocomplete="off" spellcheck="false" />
+          </div>
+          <div class="field">
+            <label for="ghRepo">Repo (репозиторий)</label>
+            <input class="input" id="ghRepo" type="text" placeholder="ironmine-qa" autocomplete="off" spellcheck="false" />
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label for="ghBranch">Ветка</label>
+            <input class="input" id="ghBranch" type="text" value="main" placeholder="main" autocomplete="off" spellcheck="false" />
+          </div>
+          <div class="field">
+            <label for="ghPath">Путь к файлу</label>
+            <input class="input" id="ghPath" type="text" value="data.json" placeholder="data.json" autocomplete="off" spellcheck="false" />
+          </div>
+        </div>
+
+        <label class="check-row">
+          <input type="checkbox" id="ghRemember" checked />
+          <span>Запомнить данные в этом браузере</span>
+        </label>
+
+        <div style="display:flex;gap:0.6rem;flex-wrap:wrap;">
+          <button type="button" class="btn primary" id="connectBtn" style="flex:1;min-width:220px;">
+            <span id="connectBtnText">Подключиться и загрузить данные</span>
+          </button>
+          <button type="button" class="btn danger" id="loginClearBtn">Выйти / Очистить токен</button>
+        </div>
+
+        <div class="login-hint">
+          Нужен токен с правами <code>Contents: Read and write</code> (для fine-grained token) или scope <code>repo</code> (classic token). Токен хранится только локально в твоём браузере.
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================
+         VISUAL EDITOR
+         ========================= -->
+    <section class="editor-view" id="editorView" hidden>
+      <header class="glass-card topbar">
+        <div class="topbar-left">
+          <div class="brand-icon" style="width:2.6rem;height:2.6rem;border-radius:13px;" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1.35rem;height:1.35rem;">
+              <path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>
+            </svg>
+          </div>
+          <div style="min-width:0;">
+            <div class="topbar-title">Редактор устава QA <span class="dirty-dot" id="dirtyDot" title="Есть неопубликованные изменения"></span></div>
+            <div class="repo-pill" id="repoBadge">—</div>
+          </div>
+        </div>
+
+        <div class="topbar-actions">
+          <button type="button" class="btn primary" id="publishBtn">
+            <span id="publishBtnText">Сохранить и опубликовать на GitHub</span>
+          </button>
+          <button type="button" class="btn" id="downloadJsonBtn">Скачать data.json</button>
+          <a class="btn" href="./index.html" target="_blank" rel="noopener">Открыть сайт</a>
+          <button type="button" class="btn danger" id="logoutBtn">Выйти / Очистить токен</button>
+        </div>
+      </header>
+
+      <div class="status-banner" id="editorStatus" style="margin-bottom:0.9rem;" hidden></div>
+
+      <nav class="tabs" role="tablist">
+        <button type="button" class="tab-btn active" data-tab="sections">Разделы и пункты</button>
+        <button type="button" class="tab-btn" data-tab="meta">Общее и метрики</button>
+        <button type="button" class="tab-btn" data-tab="reports">Репорты и синонимы</button>
+        <button type="button" class="tab-btn" data-tab="json">JSON</button>
+      </nav>
+
+      <!-- Tab: Sections -->
+      <div class="tab-panel" id="tab-sections">
+        <div class="sections-layout">
+          <aside class="glass-card sidebar">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;">
+              <span class="subhead">Разделы</span>
+              <button type="button" class="btn sm primary" id="addSectionBtn">+ Раздел</button>
+            </div>
+            <div class="sidebar-list" id="sectionsNav"></div>
+          </aside>
+          <main class="glass-card editor-panel" id="sectionEditorPanel"></main>
+        </div>
+      </div>
+
+      <!-- Tab: Meta -->
+      <div class="tab-panel" id="tab-meta" hidden>
+        <div class="glass-card editor-panel" id="metaEditorPanel"></div>
+      </div>
+
+      <!-- Tab: Reports & Aliases -->
+      <div class="tab-panel" id="tab-reports" hidden>
+        <div class="glass-card editor-panel" id="reportsEditorPanel"></div>
+      </div>
+
+      <!-- Tab: Raw JSON -->
+      <div class="tab-panel" id="tab-json" hidden>
+        <div class="glass-card editor-panel">
+          <div class="panel-title-row">
+            <h2>Сырой data.json</h2>
+            <div style="display:flex;gap:0.45rem;flex-wrap:wrap;">
+              <button type="button" class="btn sm" id="formatJsonBtn">Форматировать</button>
+              <button type="button" class="btn sm primary" id="applyJsonBtn">Применить JSON в редактор</button>
+            </div>
+          </div>
+          <textarea class="textarea" id="rawJsonArea" style="min-height:460px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:0.84rem;" spellcheck="false"></textarea>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const CREDS_KEY = 'ironmine-qa-gh-creds-v1';
+
+    let ghConfig = { token: '', owner: '', repo: '', branch: 'main', path: 'data.json', remember: true };
+    let currentSha = null;
+    let siteData = null;
+    let activeSectionIdx = 0;
+    let isDirty = false;
+
+    const DEFAULT_DATA = {
+      meta: {
+        pageTitle: 'IronMine · Устав отдела тестирования (QA)',
+        brandWhite: 'Iron',
+        brandAccent: 'Mine',
+        brandSub: 'устав отдела тестирования · qa',
+        statusPill: 'ironmine.fun · qa charter',
+        footerBold: 'Важно:',
+        footerText: 'это правила отдела тестирования, а не общие правила сервера.',
+        footerHint: 'Нажми на любой раздел, чтобы открыть его с подробными пунктами.',
+        coinsPerPoint: 3,
+        metrics: [
+          { label: 'Курс обмена', value: '1 балл = 3 коина', tone: 'emerald' },
+          { label: 'Макс. награда', value: 'до 90 баллов', tone: 'warn' },
+          { label: 'Лимит пропусков', value: '3 без причины = кик', tone: 'danger' }
+        ]
+      },
+      reportTemplate: '1. Ник на сервере:\n2. Платформа и версия:\n3. Где найден баг:\n4. Суть проблемы:\n5. Как повторить (по шагам):\n   1. ...\n6. Пруфы (рек / скрины):',
+      reportExample: '',
+      sections: [],
+      searchAliases: []
+    };
+
+    // Elements
+    const loginView = document.getElementById('loginView');
+    const editorView = document.getElementById('editorView');
+    const loginStatus = document.getElementById('loginStatus');
+    const editorStatus = document.getElementById('editorStatus');
+    const ghTokenEl = document.getElementById('ghToken');
+    const ghOwnerEl = document.getElementById('ghOwner');
+    const ghRepoEl = document.getElementById('ghRepo');
+    const ghBranchEl = document.getElementById('ghBranch');
+    const ghPathEl = document.getElementById('ghPath');
+    const ghRememberEl = document.getElementById('ghRemember');
+    const connectBtn = document.getElementById('connectBtn');
+    const connectBtnText = document.getElementById('connectBtnText');
+    const publishBtn = document.getElementById('publishBtn');
+    const publishBtnText = document.getElementById('publishBtnText');
+    const repoBadge = document.getElementById('repoBadge');
+    const dirtyDot = document.getElementById('dirtyDot');
+    const toastEl = document.getElementById('toast');
+
+    function escapeHtml(str) {
+      return String(str == null ? '' : str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    let toastTimer = 0;
+    function showToast(msg, isError = false) {
+      toastEl.textContent = msg;
+      toastEl.classList.toggle('error', isError);
+      toastEl.classList.add('is-visible');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove('is-visible'), 3000);
+    }
+
+    function setBanner(el, type, msg) {
+      if (!msg) { el.hidden = true; el.innerHTML = ''; return; }
+      el.hidden = false;
+      el.className = 'status-banner ' + type;
+      const icon = type === 'error' ? '⛔' : (type === 'success' ? '✅' : '⚠️');
+      el.innerHTML = '<span aria-hidden="true">' + icon + '</span><span>' + escapeHtml(msg) + '</span>';
+    }
+
+    function markDirty(val = true) {
+      isDirty = val;
+      dirtyDot.classList.toggle('visible', isDirty);
+    }
+
+    // UTF-8 safe Base64 helpers (handles Cyrillic cleanly!)
+    function decodeBase64Utf8(b64) {
+      const cleaned = String(b64 || '').replace(/\s+/g, '');
+      const binary = atob(cleaned);
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+      return new TextDecoder('utf-8').decode(bytes);
+    }
+
+    function encodeBase64Utf8(text) {
+      const bytes = new TextEncoder().encode(String(text));
+      let binary = '';
+      const chunk = 0x8000;
+      for (let i = 0; i < bytes.length; i += chunk) {
+        binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+      }
+      return btoa(binary);
+    }
+
+    // Credentials persistence
+    function saveCreds() {
+      if (!ghRememberEl.checked) {
+        try { localStorage.removeItem(CREDS_KEY); } catch (_) {}
+        return;
+      }
+      try {
+        localStorage.setItem(CREDS_KEY, JSON.stringify({
+          token: ghConfig.token,
+          owner: ghConfig.owner,
+          repo: ghConfig.repo,
+          branch: ghConfig.branch,
+          path: ghConfig.path,
+          remember: true
+        }));
+      } catch (_) {}
+    }
+
+    function loadCreds() {
+      try {
+        const raw = localStorage.getItem(CREDS_KEY);
+        if (!raw) return;
+        const c = JSON.parse(raw);
+        if (!c || typeof c !== 'object') return;
+        if (c.token) ghTokenEl.value = c.token;
+        if (c.owner) ghOwnerEl.value = c.owner;
+        if (c.repo) ghRepoEl.value = c.repo;
+        if (c.branch) ghBranchEl.value = c.branch;
+        if (c.path) ghPathEl.value = c.path;
+        ghRememberEl.checked = c.remember !== false;
+      } catch (_) {}
+    }
+
+    function clearCredsAndLogout() {
+      try { localStorage.removeItem(CREDS_KEY); } catch (_) {}
+      ghConfig = { token: '', owner: '', repo: '', branch: 'main', path: 'data.json', remember: true };
+      currentSha = null;
+      siteData = null;
+      markDirty(false);
+      ghTokenEl.value = '';
+      setBanner(loginStatus, '', '');
+      setBanner(editorStatus, '', '');
+      editorView.hidden = true;
+      loginView.hidden = false;
+      showToast('Токен и сессия очищены');
+    }
+
+    // Smart paste owner/repo into Owner field
+    ghOwnerEl.addEventListener('input', () => {
+      const val = ghOwnerEl.value.trim();
+      if (val.includes('/')) {
+        const parts = val.split('/').map((s) => s.trim()).filter(Boolean);
+        if (parts.length >= 2) {
+          ghOwnerEl.value = parts[0];
+          ghRepoEl.value = parts[1];
+        }
+      }
+    });
+
+    // Show/Hide password toggle
+    document.getElementById('toggleTokenBtn').addEventListener('click', () => {
+      const isPwd = ghTokenEl.type === 'password';
+      ghTokenEl.type = isPwd ? 'text' : 'password';
+      document.getElementById('eyeIcon').innerHTML = isPwd
+        ? '<path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" x2="22" y1="2" y2="22"/>'
+        : '<path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>';
+    });
+
+    function buildContentsUrl(owner, repo, filePath, branch) {
+      const encodedPath = filePath.split('/').filter(Boolean).map(encodeURIComponent).join('/');
+      let url = 'https://api.github.com/repos/' + encodeURIComponent(owner) + '/' + encodeURIComponent(repo) + '/contents/' + encodedPath;
+      if (branch) url += '?ref=' + encodeURIComponent(branch);
+      return url;
+    }
+
+    function describeGhError(status, apiMsg) {
+      if (status === 401) return 'Неверный GitHub токен (401). Проверь, что токен скопирован полностью и не истёк.';
+      if (status === 403) return 'Нет доступа (403). Убедись, что у токена есть права repo / Contents: Read and write.';
+      if (status === 404) return 'Репозиторий, ветка или файл не найдены (404). ' + (apiMsg ? '(' + apiMsg + ')' : '');
+      if (status === 409) return 'Конфликт версии файла (SHA 409). Кто-то уже обновил файл на GitHub — переподключись, чтобы загрузить свежую версию.';
+      if (status === 422) return 'Ошибка валидации запроса (422). Проверь ветку и путь к файлу. ' + (apiMsg ? '(' + apiMsg + ')' : '');
+      return 'Ошибка GitHub API (' + status + '): ' + (apiMsg || 'неизвестная ошибка');
+    }
+
+    async function connectAndLoad() {
+      const token = ghTokenEl.value.trim();
+      const owner = ghOwnerEl.value.trim();
+      const repo = ghRepoEl.value.trim();
+      const branch = ghBranchEl.value.trim() || 'main';
+      const path = ghPathEl.value.trim().replace(/^\/+/, '') || 'data.json';
+
+      if (!token || !owner || !repo) {
+        setBanner(loginStatus, 'error', 'Заполни Token, Owner и Repo.');
+        return;
+      }
+
+      ghConfig = { token, owner, repo, branch, path, remember: ghRememberEl.checked };
+      connectBtn.disabled = true;
+      connectBtnText.innerHTML = '<span class="spinner"></span> Подключение...';
+      setBanner(loginStatus, '', '');
+
+      try {
+        const res = await fetch(buildContentsUrl(owner, repo, path, branch), {
+          method: 'GET',
+          headers: {
+            'Authorization': 'Bearer ' + token,
+            'Accept': 'application/vnd.github+json',
+            'X-GitHub-Api-Version': '2022-11-28'
+          },
+          cache: 'no-store'
+        });
+
+        const payload = await res.json().catch(() => ({}));
+
+        if (!res.ok) {
+          if (res.status === 404) {
+            // Check if repo itself exists so we can offer creating data.json
+            const repoCheck = await fetch('https://api.github.com/repos/' + encodeURIComponent(owner) + '/' + encodeURIComponent(repo), {
+              headers: { 'Authorization': 'Bearer ' + token, 'Accept': 'application/vnd.github+json' }
+            });
+            if (repoCheck.ok) {
+              saveCreds();
+              currentSha = null;
+              siteData = JSON.parse(JSON.stringify(DEFAULT_DATA));
+              enterEditor();
+              setBanner(editorStatus, 'warn', 'Файл ' + path + ' пока не существует в ветке ' + branch + '. Он будет создан при нажатии «Сохранить и опубликовать на GitHub».');
+              return;
+            }
+          }
+          throw new Error(describeGhError(res.status, payload.message));
+        }
+
+        if (!payload.content) throw new Error('GitHub вернул пустой файл или это директория.');
+        const decoded = decodeBase64Utf8(payload.content);
+        const parsed = JSON.parse(decoded);
+        currentSha = payload.sha || null;
+        siteData = Object.assign({ meta: {}, reportTemplate: '', reportExample: '', sections: [], searchAliases: [] }, parsed);
+        if (!Array.isArray(siteData.sections)) siteData.sections = [];
+        if (!Array.isArray(siteData.searchAliases)) siteData.searchAliases = [];
+        saveCreds();
+        enterEditor();
+        showToast('Данные загружены с GitHub!');
+      } catch (err) {
+        setBanner(loginStatus, 'error', err.message || 'Не удалось подключиться к GitHub.');
+      } finally {
+        connectBtn.disabled = false;
+        connectBtnText.textContent = 'Подключиться и загрузить данные';
+      }
+    }
+
+    async function publishToGitHub() {
+      if (!siteData) return;
+      publishBtn.disabled = true;
+      publishBtnText.innerHTML = '<span class="spinner"></span> Публикация...';
+      setBanner(editorStatus, '', '');
+
+      try {
+        const jsonText = JSON.stringify(siteData, null, 2);
+        const contentB64 = encodeBase64Utf8(jsonText);
+
+        const body = {
+          message: 'Update ' + ghConfig.path + ' via admin.html',
+          content: contentB64,
+          branch: ghConfig.branch
+        };
+        if (currentSha) body.sha = currentSha;
+
+        const res = await fetch(buildContentsUrl(ghConfig.owner, ghConfig.repo, ghConfig.path, ''), {
+          method: 'PUT',
+          headers: {
+            'Authorization': 'Bearer ' + ghConfig.token,
+            'Accept': 'application/vnd.github+json',
+            'Content-Type': 'application/json',
+            'X-GitHub-Api-Version': '2022-11-28'
+          },
+          body: JSON.stringify(body)
+        });
+
+        const payload = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(describeGhError(res.status, payload.message));
+        }
+
+        if (payload.content && payload.content.sha) {
+          currentSha = payload.content.sha;
+        }
+        markDirty(false);
+        setBanner(editorStatus, 'success', 'Опубликовано! Сайт обновится через 1–2 минуты.');
+        showToast('Опубликовано на GitHub!');
+        syncRawJson();
+      } catch (err) {
+        setBanner(editorStatus, 'error', err.message || 'Не удалось опубликовать изменения.');
+        showToast('Ошибка публикации', true);
+      } finally {
+        publishBtn.disabled = false;
+        publishBtnText.textContent = 'Сохранить и опубликовать на GitHub';
+      }
+    }
+
+    function downloadLocalJson() {
+      if (!siteData) return;
+      const blob = new Blob([JSON.stringify(siteData, null, 2)], { type: 'application/json;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'data.json';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Файл data.json скачан');
+    }
+
+    function enterEditor() {
+      loginView.hidden = true;
+      editorView.hidden = false;
+      repoBadge.textContent = ghConfig.owner + '/' + ghConfig.repo + ' · ' + ghConfig.branch + ' · ' + ghConfig.path;
+      activeSectionIdx = 0;
+      markDirty(false);
+      renderAllEditors();
+    }
+
+    // Tabs
+    document.querySelectorAll('.tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const tab = btn.dataset.tab;
+        document.querySelectorAll('.tab-btn').forEach((b) => b.classList.toggle('active', b === btn));
+        document.querySelectorAll('.tab-panel').forEach((p) => p.hidden = p.id !== 'tab-' + tab);
+        if (tab === 'json') syncRawJson();
+      });
+    });
+
+    function renderAllEditors() {
+      renderSectionsNav();
+      renderSectionEditor();
+      renderMetaEditor();
+      renderReportsEditor();
+      syncRawJson();
+    }
+
+    function renderSectionsNav() {
+      const nav = document.getElementById('sectionsNav');
+      nav.innerHTML = siteData.sections.map((s, idx) =>
+        '<button type="button" class="sec-nav-item' + (idx === activeSectionIdx ? ' active' : '') + '" data-idx="' + idx + '">' +
+          '<span class="sec-nav-code">' + escapeHtml(s.code || String(idx + 1).padStart(2, '0')) + '</span>' +
+          '<span class="sec-nav-title">' + escapeHtml(s.title || 'Без названия') + '</span>' +
+        '</button>'
+      ).join('');
+    }
+
+    document.getElementById('sectionsNav').addEventListener('click', (e) => {
+      const btn = e.target.closest('.sec-nav-item');
+      if (!btn) return;
+      activeSectionIdx = Number(btn.dataset.idx);
+      renderSectionsNav();
+      renderSectionEditor();
+    });
+
+    document.getElementById('addSectionBtn').addEventListener('click', () => {
+      const nextNum = siteData.sections.length + 1;
+      const nextId = siteData.sections.reduce((m, s) => Math.max(m, Number(s.id) || 0), 0) + 1;
+      siteData.sections.push({
+        id: nextId,
+        code: String(nextNum).padStart(2, '0'),
+        eyebrow: 'новый',
+        title: 'Новый раздел',
+        desc: 'Описание раздела',
+        accent: 'emerald',
+        callout: null,
+        rules: [{ n: nextId + '.1', t: 'Новый пункт', d: 'Текст пункта устава.', badge: '', badgeType: '', note: '', noteType: '' }]
+      });
+      activeSectionIdx = siteData.sections.length - 1;
+      markDirty(true);
+      renderSectionsNav();
+      renderSectionEditor();
+    });
+
+    function renderSectionEditor() {
+      const panel = document.getElementById('sectionEditorPanel');
+      const sec = siteData.sections[activeSectionIdx];
+      if (!sec) {
+        panel.innerHTML = '<div style="color:var(--text-muted);text-align:center;padding:2rem;">Нет разделов. Нажми «+ Раздел», чтобы создать первый.</div>';
+        return;
+      }
+      const callout = sec.callout || { type: 'warn', icon: '⚠️', text: '' };
+      const rules = Array.isArray(sec.rules) ? sec.rules : [];
+
+      panel.innerHTML =
+        '<div class="panel-title-row">' +
+          '<h2>Раздел ' + escapeHtml(sec.code || '') + ': ' + escapeHtml(sec.title || '') + '</h2>' +
+          '<div style="display:flex;gap:0.4rem;flex-wrap:wrap;">' +
+            '<button type="button" class="btn sm" id="secMoveUpBtn"' + (activeSectionIdx === 0 ? ' disabled' : '') + '>↑</button>' +
+            '<button type="button" class="btn sm" id="secMoveDownBtn"' + (activeSectionIdx === siteData.sections.length - 1 ? ' disabled' : '') + '>↓</button>' +
+            '<button type="button" class="btn sm danger" id="secDeleteBtn">Удалить раздел</button>' +
+          '</div>' +
+        '</div>' +
+
+        '<div class="grid-2">' +
+          '<div class="field"><label>Код (например, 01)</label><input class="input" data-sec="code" value="' + escapeHtml(sec.code) + '" /></div>' +
+          '<div class="field"><label>Подпись (eyebrow)</label><input class="input" data-sec="eyebrow" value="' + escapeHtml(sec.eyebrow) + '" /></div>' +
+          '<div class="field"><label>Заголовок</label><input class="input" data-sec="title" value="' + escapeHtml(sec.title) + '" /></div>' +
+          '<div class="field"><label>Цвет акцента</label>' +
+            '<select class="select" data-sec="accent">' +
+              '<option value="emerald"' + (sec.accent === 'emerald' ? ' selected' : '') + '>Изумрудный</option>' +
+              '<option value="cyan"' + (sec.accent === 'cyan' ? ' selected' : '') + '>Бирюзовый</option>' +
+              '<option value="warn"' + (sec.accent === 'warn' ? ' selected' : '') + '>Золотой / Предупреждение</option>' +
+              '<option value="danger"' + (sec.accent === 'danger' ? ' selected' : '') + '>Красный / Запрет</option>' +
+            '</select>' +
+          '</div>' +
+        '</div>' +
+        '<div class="field"><label>Краткое описание карточки</label><textarea class="textarea" data-sec="desc" style="min-height:60px;">' + escapeHtml(sec.desc) + '</textarea></div>' +
+
+        '<div class="rule-card">' +
+          '<div class="rule-card-label">Плашка-предупреждение (callout, опционально)</div>' +
+          '<div class="grid-2">' +
+            '<div class="field"><label>Иконка</label><input class="input" data-callout="icon" value="' + escapeHtml(callout.icon || '') + '" placeholder="⚠️" /></div>' +
+            '<div class="field"><label>Стиль</label>' +
+              '<select class="select" data-callout="type">' +
+                '<option value="warn"' + (callout.type === 'warn' ? ' selected' : '') + '>Предупреждение (жёлтый)</option>' +
+                '<option value="danger"' + (callout.type === 'danger' ? ' selected' : '') + '>Опасность (красный)</option>' +
+                '<option value="emerald"' + (callout.type === 'emerald' ? ' selected' : '') + '>Акцент (изумрудный)</option>' +
+              '</select>' +
+            '</div>' +
+          '</div>' +
+          '<div class="field"><label>Текст плашки (оставь пустым, чтобы скрыть)</label><input class="input" data-callout="text" value="' + escapeHtml(callout.text || '') + '" /></div>' +
+        '</div>' +
+
+        '<label class="check-row"><input type="checkbox" id="secShowTemplates"' + (sec.showReportTemplates ? ' checked' : '') + ' /><span>Показывать блоки «Шаблон и пример баг-репорта» внизу раздела</span></label>' +
+
+        '<div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;margin-top:0.25rem;">' +
+          '<span class="subhead">Пункты раздела (' + rules.length + ')</span>' +
+          '<button type="button" class="btn sm primary" id="addRuleBtn">+ Пункт</button>' +
+        '</div>' +
+
+        '<div id="rulesEditorList" style="display:flex;flex-direction:column;gap:0.75rem;">' +
+          rules.map((r, ri) =>
+            '<div class="rule-card" data-ri="' + ri + '">' +
+              '<div class="rule-card-head">' +
+                '<span class="rule-card-label">Пункт ' + escapeHtml(r.n || String(ri + 1)) + '</span>' +
+                '<div class="rule-card-actions">' +
+                  '<button type="button" class="btn sm" data-ract="up"' + (ri === 0 ? ' disabled' : '') + '>↑</button>' +
+                  '<button type="button" class="btn sm" data-ract="down"' + (ri === rules.length - 1 ? ' disabled' : '') + '>↓</button>' +
+                  '<button type="button" class="btn sm danger" data-ract="del">✕</button>' +
+                '</div>' +
+              '</div>' +
+              '<div class="grid-2">' +
+                '<div class="field"><label>Номер</label><input class="input" data-rf="n" value="' + escapeHtml(r.n) + '" /></div>' +
+                '<div class="field"><label>Заголовок</label><input class="input" data-rf="t" value="' + escapeHtml(r.t) + '" /></div>' +
+              '</div>' +
+              '<div class="field"><label>Текст пункта</label><textarea class="textarea" data-rf="d">' + escapeHtml(r.d) + '</textarea></div>' +
+              '<div class="grid-2">' +
+                '<div class="field"><label>Бейдж (опционально)</label><input class="input" data-rf="badge" value="' + escapeHtml(r.badge) + '" placeholder="Кик + бан + ЧС" /></div>' +
+                '<div class="field"><label>Стиль бейджа</label>' +
+                  '<select class="select" data-rf="badgeType">' +
+                    '<option value=""' + (!r.badgeType ? ' selected' : '') + '>Изумрудный</option>' +
+                    '<option value="warn"' + (r.badgeType === 'warn' ? ' selected' : '') + '>Жёлтый</option>' +
+                    '<option value="danger"' + (r.badgeType === 'danger' ? ' selected' : '') + '>Красный</option>' +
+                  '</select>' +
+                '</div>' +
+              '</div>' +
+              '<div class="grid-2">' +
+                '<div class="field"><label>Примечание [ ! ] (опционально)</label><input class="input" data-rf="note" value="' + escapeHtml(r.note) + '" /></div>' +
+                '<div class="field"><label>Стиль примечания</label>' +
+                  '<select class="select" data-rf="noteType">' +
+                    '<option value=""' + (!r.noteType ? ' selected' : '') + '>Изумрудный</option>' +
+                    '<option value="danger"' + (r.noteType === 'danger' ? ' selected' : '') + '>Красный</option>' +
+                  '</select>' +
+                '</div>' +
+              '</div>' +
+            '</div>'
+          ).join('') +
+        '</div>' +
+
+        (Array.isArray(sec.rates) ? (
+          '<div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;margin-top:0.5rem;">' +
+            '<span class="subhead">Таблица расценок баллов</span>' +
+            '<button type="button" class="btn sm primary" id="addRateBtn">+ Расценка</button>' +
+          '</div>' +
+          '<div id="ratesEditorList" style="display:flex;flex-direction:column;gap:0.6rem;">' +
+            sec.rates.map((rt, rti) =>
+              '<div class="rule-card" data-rti="' + rti + '">' +
+                '<div class="grid-2">' +
+                  '<div class="field"><label>Баллы</label><input class="input" data-rtf="pts" value="' + escapeHtml(rt.pts) + '" /></div>' +
+                  '<div class="field"><label>Описание</label><input class="input" data-rtf="desc" value="' + escapeHtml(rt.desc) + '" /></div>' +
+                '</div>' +
+                '<div style="display:flex;align-items:center;justify-content:space-between;">' +
+                  '<label class="check-row"><input type="checkbox" data-rtf="epic"' + (rt.epic ? ' checked' : '') + ' /><span>Выделить золотым (на всю ширину)</span></label>' +
+                  '<button type="button" class="btn sm danger" data-rtact="del">Удалить</button>' +
+                '</div>' +
+              '</div>'
+            ).join('') +
+          '</div>'
+        ) : '');
+
+      // Bind section actions
+      panel.querySelector('#secMoveUpBtn').addEventListener('click', () => {
+        if (activeSectionIdx === 0) return;
+        const arr = siteData.sections;
+        [arr[activeSectionIdx - 1], arr[activeSectionIdx]] = [arr[activeSectionIdx], arr[activeSectionIdx - 1]];
+        activeSectionIdx--;
+        markDirty(true); renderSectionsNav(); renderSectionEditor();
+      });
+      panel.querySelector('#secMoveDownBtn').addEventListener('click', () => {
+        const arr = siteData.sections;
+        if (activeSectionIdx >= arr.length - 1) return;
+        [arr[activeSectionIdx + 1], arr[activeSectionIdx]] = [arr[activeSectionIdx], arr[activeSectionIdx + 1]];
+        activeSectionIdx++;
+        markDirty(true); renderSectionsNav(); renderSectionEditor();
+      });
+      panel.querySelector('#secDeleteBtn').addEventListener('click', () => {
+        if (!confirm('Удалить раздел «' + sec.title + '»?')) return;
+        siteData.sections.splice(activeSectionIdx, 1);
+        activeSectionIdx = Math.max(0, activeSectionIdx - 1);
+        markDirty(true); renderSectionsNav(); renderSectionEditor();
+      });
+      panel.querySelector('#addRuleBtn').addEventListener('click', () => {
+        if (!Array.isArray(sec.rules)) sec.rules = [];
+        sec.rules.push({ n: sec.id + '.' + (sec.rules.length + 1), t: 'Новый пункт', d: '', badge: '', badgeType: '', note: '', noteType: '' });
+        markDirty(true); renderSectionEditor();
+      });
+      panel.querySelector('#secShowTemplates').addEventListener('change', (e) => {
+        sec.showReportTemplates = e.target.checked;
+        markDirty(true);
+      });
+
+      const addRateBtn = panel.querySelector('#addRateBtn');
+      if (addRateBtn) {
+        addRateBtn.addEventListener('click', () => {
+          sec.rates.push({ pts: '15 БАЛЛОВ', desc: 'Новый тип бага', epic: false });
+          markDirty(true); renderSectionEditor();
+        });
+      }
+
+      panel.querySelectorAll('[data-sec]').forEach((el) => {
+        el.addEventListener('input', () => {
+          sec[el.dataset.sec] = el.value;
+          markDirty(true);
+          if (el.dataset.sec === 'title' || el.dataset.sec === 'code') renderSectionsNav();
+        });
+        el.addEventListener('change', () => { sec[el.dataset.sec] = el.value; markDirty(true); });
+      });
+
+      panel.querySelectorAll('[data-callout]').forEach((el) => {
+        const update = () => {
+          const icon = panel.querySelector('[data-callout="icon"]').value.trim();
+          const type = panel.querySelector('[data-callout="type"]').value;
+          const text = panel.querySelector('[data-callout="text"]').value.trim();
+          sec.callout = text ? { type, icon: icon || '⚠️', text } : null;
+          markDirty(true);
+        };
+        el.addEventListener('input', update);
+        el.addEventListener('change', update);
+      });
+
+      panel.querySelectorAll('#rulesEditorList .rule-card').forEach((card) => {
+        const ri = Number(card.dataset.ri);
+        card.querySelectorAll('[data-rf]').forEach((el) => {
+          const evt = el.tagName === 'SELECT' ? 'change' : 'input';
+          el.addEventListener(evt, () => {
+            sec.rules[ri][el.dataset.rf] = el.value;
+            if (el.dataset.rf === 'n') card.querySelector('.rule-card-label').textContent = 'Пункт ' + (el.value || ri + 1);
+            markDirty(true);
+          });
+        });
+        card.querySelectorAll('[data-ract]').forEach((b) => {
+          b.addEventListener('click', () => {
+            const act = b.dataset.ract;
+            if (act === 'del') sec.rules.splice(ri, 1);
+            if (act === 'up' && ri > 0) [sec.rules[ri - 1], sec.rules[ri]] = [sec.rules[ri], sec.rules[ri - 1]];
+            if (act === 'down' && ri < sec.rules.length - 1) [sec.rules[ri + 1], sec.rules[ri]] = [sec.rules[ri], sec.rules[ri + 1]];
+            markDirty(true); renderSectionEditor();
+          });
+        });
+      });
+
+      panel.querySelectorAll('#ratesEditorList .rule-card').forEach((card) => {
+        const rti = Number(card.dataset.rti);
+        card.querySelectorAll('[data-rtf]').forEach((el) => {
+          el.addEventListener(el.type === 'checkbox' ? 'change' : 'input', () => {
+            sec.rates[rti][el.dataset.rtf] = el.type === 'checkbox' ? el.checked : el.value;
+            markDirty(true);
+          });
+        });
+        card.querySelector('[data-rtact="del"]').addEventListener('click', () => {
+          sec.rates.splice(rti, 1);
+          markDirty(true); renderSectionEditor();
+        });
+      });
+    }
+
+    function renderMetaEditor() {
+      const m = siteData.meta = siteData.meta || {};
+      if (!Array.isArray(m.metrics)) m.metrics = [];
+      const panel = document.getElementById('metaEditorPanel');
+      panel.innerHTML =
+        '<div class="panel-title-row"><h2>Общие настройки сайта</h2></div>' +
+        '<div class="grid-2">' +
+          '<div class="field"><label>Title вкладки</label><input class="input" data-meta="pageTitle" value="' + escapeHtml(m.pageTitle || '') + '" /></div>' +
+          '<div class="field"><label>Курс: коинов за 1 балл</label><input class="input" type="number" min="1" data-meta="coinsPerPoint" value="' + escapeHtml(m.coinsPerPoint || 3) + '" /></div>' +
+          '<div class="field"><label>Логотип (белая часть)</label><input class="input" data-meta="brandWhite" value="' + escapeHtml(m.brandWhite || '') + '" /></div>' +
+          '<div class="field"><label>Логотип (акцент)</label><input class="input" data-meta="brandAccent" value="' + escapeHtml(m.brandAccent || '') + '" /></div>' +
+          '<div class="field"><label>Подзаголовок под лого</label><input class="input" data-meta="brandSub" value="' + escapeHtml(m.brandSub || '') + '" /></div>' +
+          '<div class="field"><label>Пилюля по центру шапки</label><input class="input" data-meta="statusPill" value="' + escapeHtml(m.statusPill || '') + '" /></div>' +
+        '</div>' +
+        '<div class="grid-2">' +
+          '<div class="field"><label>Футер (жирный префикс)</label><input class="input" data-meta="footerBold" value="' + escapeHtml(m.footerBold || '') + '" /></div>' +
+          '<div class="field"><label>Футер (текст)</label><input class="input" data-meta="footerText" value="' + escapeHtml(m.footerText || '') + '" /></div>' +
+        '</div>' +
+        '<div class="field"><label>Футер (подсказка справа)</label><input class="input" data-meta="footerHint" value="' + escapeHtml(m.footerHint || '') + '" /></div>';
+
+      panel.querySelectorAll('[data-meta]').forEach((el) => {
+        el.addEventListener('input', () => {
+          m[el.dataset.meta] = el.type === 'number' ? Number(el.value) || 1 : el.value;
+          markDirty(true);
+        });
+      });
+    }
+
+    function renderReportsEditor() {
+      const panel = document.getElementById('reportsEditorPanel');
+      const aliases = Array.isArray(siteData.searchAliases) ? siteData.searchAliases : [];
+      panel.innerHTML =
+        '<div class="panel-title-row"><h2>Шаблон репорта и синонимы поиска</h2></div>' +
+        '<div class="field"><label>Шаблон баг-репорта</label><textarea class="textarea" id="edRepTemplate" style="min-height:150px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:0.84rem;">' + escapeHtml(siteData.reportTemplate || '') + '</textarea></div>' +
+        '<div class="field"><label>Пример правильного репорта</label><textarea class="textarea" id="edRepExample" style="min-height:150px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:0.84rem;">' + escapeHtml(siteData.reportExample || '') + '</textarea></div>' +
+        '<div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;">' +
+          '<span class="subhead">Синонимы для поиска (' + aliases.length + ')</span>' +
+          '<button type="button" class="btn sm primary" id="addAliasBtn">+ Синоним</button>' +
+        '</div>' +
+        '<div id="aliasesList" style="display:flex;flex-direction:column;gap:0.55rem;">' +
+          aliases.map((a, ai) =>
+            '<div class="rule-card" data-ai="' + ai + '">' +
+              '<div class="grid-2">' +
+                '<div class="field"><label>Номер пункта (n)</label><input class="input" data-af="n" value="' + escapeHtml(a.n) + '" /></div>' +
+                '<div class="field"><label>Ключевые слова через запятую</label><input class="input" data-af="keys" value="' + escapeHtml((a.keys || []).join(', ')) + '" /></div>' +
+              '</div>' +
+              '<div><button type="button" class="btn sm danger" data-aact="del">Удалить</button></div>' +
+            '</div>'
+          ).join('') +
+        '</div>';
+
+      panel.querySelector('#edRepTemplate').addEventListener('input', (e) => { siteData.reportTemplate = e.target.value; markDirty(true); });
+      panel.querySelector('#edRepExample').addEventListener('input', (e) => { siteData.reportExample = e.target.value; markDirty(true); });
+      panel.querySelector('#addAliasBtn').addEventListener('click', () => {
+        siteData.searchAliases.unshift({ n: '1.1', keys: ['ключевое слово'] });
+        markDirty(true); renderReportsEditor();
+      });
+      panel.querySelectorAll('#aliasesList .rule-card').forEach((card) => {
+        const ai = Number(card.dataset.ai);
+        card.querySelector('[data-af="n"]').addEventListener('input', (e) => { siteData.searchAliases[ai].n = e.target.value; markDirty(true); });
+        card.querySelector('[data-af="keys"]').addEventListener('input', (e) => {
+          siteData.searchAliases[ai].keys = e.target.value.split(',').map((k) => k.trim()).filter(Boolean);
+          markDirty(true);
+        });
+        card.querySelector('[data-aact="del"]').addEventListener('click', () => {
+          siteData.searchAliases.splice(ai, 1);
+          markDirty(true); renderReportsEditor();
+        });
+      });
+    }
+
+    function syncRawJson() {
+      if (!siteData) return;
+      document.getElementById('rawJsonArea').value = JSON.stringify(siteData, null, 2);
+    }
+
+    document.getElementById('formatJsonBtn').addEventListener('click', () => {
+      try {
+        const parsed = JSON.parse(document.getElementById('rawJsonArea').value);
+        document.getElementById('rawJsonArea').value = JSON.stringify(parsed, null, 2);
+        showToast('JSON отформатирован');
+      } catch (err) {
+        showToast('Ошибка синтаксиса JSON: ' + err.message, true);
+      }
+    });
+
+    document.getElementById('applyJsonBtn').addEventListener('click', () => {
+      try {
+        const parsed = JSON.parse(document.getElementById('rawJsonArea').value);
+        siteData = parsed;
+        markDirty(true);
+        renderAllEditors();
+        showToast('JSON применён в визуальный редактор!');
+      } catch (err) {
+        showToast('Некорректный JSON: ' + err.message, true);
+      }
+    });
+
+    // Wire primary buttons
+    connectBtn.addEventListener('click', connectAndLoad);
+    publishBtn.addEventListener('click', publishToGitHub);
+    document.getElementById('downloadJsonBtn').addEventListener('click', downloadLocalJson);
+    document.getElementById('logoutBtn').addEventListener('click', clearCredsAndLogout);
+    document.getElementById('loginClearBtn').addEventListener('click', clearCredsAndLogout);
+
+    // Warn before leaving with unpublished changes
+    window.addEventListener('beforeunload', (e) => {
+      if (isDirty) {
+        e.preventDefault();
+        e.returnValue = '';
+      }
+    });
+
+    loadCreds();
+  </script>
+</body>
+</html>
