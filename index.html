@@ -1985,6 +1985,10 @@
     /* Phone and touch WebViews, including landscape */
     @media (hover: none) and (pointer: coarse) and (max-width: 1024px) {
       @supports (height: 100dvh) { body { --view-height: 100dvh; } }
+      body { min-height: 100svh; }
+      body:not(.modal-open):not(.tools-open) { overflow: visible; overflow-x: clip; }
+      .section-card.settled { will-change: auto; }
+      .modal-scroll, .tools-body { will-change: scroll-position; }
       html:has(body.modal-open, body.tools-open) { overflow: hidden; overscroll-behavior: none; }
       body.modal-open, body.tools-open { height: auto; }
       .app-wrap, .modal-droplet, .tools-inner { min-width: 0; overflow-wrap: anywhere; }
@@ -2372,6 +2376,7 @@
         el.style.setProperty('--glow-o', '1');
       };
       document.addEventListener('pointermove', (e) => {
+        if (e.pointerType === 'touch') return; // touchstart already positioned the glow
         const target = e.target.closest && e.target.closest('.specular');
         if (target) updateSpot(target, e.clientX, e.clientY);
       }, { passive: true });
@@ -2384,10 +2389,12 @@
         const target = e.target.closest && e.target.closest('.specular');
         if (t && target) updateSpot(target, t.clientX, t.clientY);
       }, { passive: true });
-      document.addEventListener('touchend', (e) => {
+      const releaseTouchGlow = (e) => {
         const target = e.target.closest && e.target.closest('.specular');
         if (target) setTimeout(() => target.style.setProperty('--glow-o', '0'), 220);
-      }, { passive: true });
+      };
+      document.addEventListener('touchend', releaseTouchGlow, { passive: true });
+      document.addEventListener('touchcancel', releaseTouchGlow, { passive: true });
     })();
 
     // Fluid Morph Modal
@@ -2838,7 +2845,16 @@
       window.addEventListener('resize', resize, { passive: true });
       function tick() {
         if (!document.hidden) {
-          ctx.clearRect(0, 0, w, h);
+          if (phoneView.matches) {
+            // Clear previous particle bounds before drawing the next frame.
+            for (const pt of particles) {
+              const radius = Math.ceil(pt.r) + 2;
+              ctx.clearRect(Math.floor(pt.x) - radius, Math.floor(pt.y) - radius,
+                radius * 2 + 2, radius * 2 + 2);
+            }
+          } else {
+            ctx.clearRect(0, 0, w, h);
+          }
           for (let i = 0; i < particles.length; i++) {
             const pt = particles[i];
             pt.x += pt.vx; pt.y += pt.vy; pt.p += 0.02;
