@@ -1981,6 +1981,72 @@
       }
     }
 
+
+    /* Phone and touch WebViews, including landscape */
+    @media (hover: none) and (pointer: coarse) and (max-width: 1024px) {
+      @supports (height: 100dvh) { body { --view-height: 100dvh; } }
+      html:has(body.modal-open, body.tools-open) { overflow: hidden; overscroll-behavior: none; }
+      body.modal-open, body.tools-open { height: auto; }
+      .app-wrap, .modal-droplet, .tools-inner { min-width: 0; overflow-wrap: anywhere; }
+      .header-center, .status-pill { max-width: 100%; min-width: 0; }
+      .status-pill, .glass-btn { white-space: normal; }
+      .pill-dot { flex-shrink: 0; }
+      .glass-btn, .modal-close { min-height: 44px; }
+      .glass-btn.icon-only, .modal-close { width: 44px; }
+      .search-clear { position: relative; flex-shrink: 0; }
+      .search-clear::after { content: ''; position: absolute; inset: -8px; }
+      .search-hit-top { flex-wrap: wrap; }
+      .search-hit .hit-badge { max-width: 100%; }
+      .search-results { max-height: min(50dvh, 380px); overscroll-behavior-y: contain; }
+
+      .modal-overlay, .tools-overlay {
+        top: var(--view-top, 0px);
+        bottom: auto;
+        height: var(--view-height, 100vh);
+      }
+      .modal-overlay { grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
+      .modal-droplet { max-height: min(100%, 94dvh); }
+      .tools-body { overscroll-behavior-y: contain; }
+      .modal-title-wrap, .tools-panel, .field { min-width: 0; }
+      .rates-grid { grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); }
+      .field .calc-input { width: 100%; min-width: 0; }
+      .tools-head { gap: 0.6rem; padding: 0.75rem 0.9rem; }
+      #closeToolsBtn { flex: 0 0 auto; max-width: 42%; }
+      .toast { width: max-content; max-width: calc(100% - 2rem); overflow-wrap: anywhere; }
+    }
+
+    @media (hover: none) and (pointer: coarse) and (max-width: 1024px) and (max-width: 720px) {
+      .rule-trigger {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) 24px;
+        gap: 0 0.6rem;
+      }
+      .rule-left, .rule-right { display: contents; }
+      .rule-num { grid-column: 1; grid-row: 1; }
+      .rule-title { grid-column: 2; grid-row: 1; }
+      .rule-chevron { grid-column: 3; grid-row: 1; }
+      .rule-badge { grid-column: 2 / -1; justify-self: start; max-width: 100%; margin-top: 0.5rem; }
+      .form-grid, .tools-body { grid-template-columns: minmax(0, 1fr); }
+    }
+
+    @media (hover: none) and (pointer: coarse) and (max-width: 1024px) and (max-width: 360px) {
+      .status-pill { padding-inline: 0.65rem; }
+      .brand { gap: 0.5rem; }
+      .tools-body { padding-inline: 0.75rem; }
+    }
+
+    @media (hover: none) and (pointer: coarse) and (max-width: 1024px) and (orientation: landscape) {
+      .modal-head {
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 0.25rem 0.75rem;
+        padding: 0.5rem 1rem;
+      }
+      .modal-kicker { grid-area: 1 / 1; }
+      .modal-title-wrap { grid-area: 2 / 1; max-width: 100%; }
+      .modal-close { grid-area: 1 / 2 / 3; }
+      .tools-head { padding-block: 0.45rem; }
+    }
+
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after {
         animation-duration: 0.01ms !important;
@@ -2338,6 +2404,30 @@
 
     let isAnimatingModal = false;
     let modalTimers = [];
+
+    // The soft keyboard can resize only the visual viewport in WebViews.
+    const phoneView = matchMedia('(hover: none) and (pointer: coarse) and (max-width: 1024px)');
+    const viewport = window.visualViewport;
+    function fitOverlay(el, open) {
+      if (el.releaseView) el.releaseView();
+      if (!open || !viewport || !phoneView.matches) return;
+      function syncView() {
+        if (viewport.scale !== 1) return;
+        el.style.setProperty('--view-height', viewport.height + 'px');
+        el.style.setProperty('--view-top', viewport.offsetTop + 'px');
+      }
+      syncView();
+      viewport.addEventListener('resize', syncView);
+      viewport.addEventListener('scroll', syncView);
+      window.addEventListener('pageshow', syncView);
+      el.releaseView = () => {
+        viewport.removeEventListener('resize', syncView);
+        viewport.removeEventListener('scroll', syncView);
+        window.removeEventListener('pageshow', syncView);
+        delete el.releaseView;
+      };
+    }
+
     function clearModalTimers() {
       modalTimers.forEach((id) => clearTimeout(id));
       modalTimers = [];
@@ -2514,6 +2604,7 @@
         modalOverlay.classList.add('is-open');
         modalOverlay.setAttribute('aria-hidden', 'false');
         document.body.classList.add('modal-open');
+        fitOverlay(modalOverlay, true);
         isAnimatingModal = false;
       }, 220));
     }
@@ -2526,6 +2617,7 @@
       modalOverlay.classList.remove('is-open');
       modalOverlay.setAttribute('aria-hidden', 'true');
       document.body.classList.remove('modal-open');
+      fitOverlay(modalOverlay, false);
 
       modalTimers.push(setTimeout(() => {
         cardsGrid.querySelectorAll('.section-card').forEach((card) => {
@@ -2637,11 +2729,13 @@
       toolsOverlay.classList.add('is-open');
       toolsOverlay.setAttribute('aria-hidden', 'false');
       document.body.classList.add('tools-open');
+      fitOverlay(toolsOverlay, true);
     });
     function closeTools() {
       toolsOverlay.classList.remove('is-open');
       toolsOverlay.setAttribute('aria-hidden', 'true');
       document.body.classList.remove('tools-open');
+      fitOverlay(toolsOverlay, false);
     }
     closeToolsBtn.addEventListener('click', closeTools);
 

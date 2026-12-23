@@ -568,6 +568,28 @@
       .login-card { padding: 1.35rem 1.15rem; }
       .editor-panel { padding: 0.95rem; }
     }
+
+    @media (hover: none) and (pointer: coarse) and (max-width: 1024px) {
+      .wrap { overflow-wrap: anywhere; }
+      .login-view { grid-template-columns: minmax(0, 1fr); }
+      .topbar { position: relative; top: auto; }
+      .topbar-actions, .sidebar, .editor-panel, .field { min-width: 0; }
+      .repo-pill, .sec-nav-title, .btn { white-space: normal; }
+      .btn, .tab-btn, .sec-nav-item, .check-row { min-height: 44px; }
+      .btn.sm, .btn.icon-only, .pwd-toggle { min-width: 44px; min-height: 44px; }
+      .input, .textarea, .select { min-width: 0; font-size: 16px; }
+      .rule-card-head, .rule-card-actions, .editor-panel > div[style], .sidebar > div[style] {
+        flex-wrap: wrap;
+      }
+      .sec-nav-item { max-width: 100%; }
+    }
+    @media (hover: none) and (pointer: coarse) and (max-width: 1024px) and (max-width: 860px) {
+      .sections-layout { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (hover: none) and (pointer: coarse) and (max-width: 1024px) and (max-width: 640px) {
+      .grid-2 { grid-template-columns: minmax(0, 1fr); }
+    }
+
   </style>
 </head>
 <body>
