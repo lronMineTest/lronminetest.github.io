@@ -1988,7 +1988,37 @@
       body { min-height: 100svh; }
       body:not(.modal-open):not(.tools-open) { overflow: visible; overflow-x: clip; }
       .section-card.settled { will-change: auto; }
-      .modal-scroll, .tools-body { will-change: scroll-position; }
+      .tools-body { will-change: scroll-position; }
+
+      /* Keep the stationary glass separate from the scrolling content. */
+      .modal-droplet {
+        --modal-surface: radial-gradient(ellipse 90% 48% at 50% -10%, rgba(74, 255, 122, 0.2), transparent 62%),
+          linear-gradient(160deg, rgba(16, 30, 20, 0.78) 0%, rgba(8, 16, 11, 0.84) 55%, rgba(6, 12, 8, 0.88) 100%);
+        background: transparent;
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+      }
+      .modal-droplet::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        pointer-events: none;
+        background: var(--modal-surface);
+        -webkit-backdrop-filter: var(--glass-blur-heavy);
+        backdrop-filter: var(--glass-blur-heavy);
+      }
+      .modal-overlay.is-open .modal-scroll { transform: translateZ(0); }
+      .modal-overlay.is-open .rule-item {
+        opacity: 1;
+        transform: none;
+        animation-name: mobileRuleSpringIn;
+        animation-fill-mode: backwards;
+      }
+      @keyframes mobileRuleSpringIn {
+        from { opacity: 0; transform: translateY(14px) scale(0.985); }
+        to { opacity: 1; transform: none; }
+      }
       html:has(body.modal-open, body.tools-open) { overflow: hidden; overscroll-behavior: none; }
       body.modal-open, body.tools-open { height: auto; }
       .app-wrap, .modal-droplet, .tools-inner { min-width: 0; overflow-wrap: anywhere; }
