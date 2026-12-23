@@ -1988,6 +1988,37 @@
       body { min-height: 100svh; }
       body:not(.modal-open):not(.tools-open) { overflow: visible; overflow-x: clip; }
       .section-card.settled { will-change: auto; }
+      @media (prefers-reduced-motion: no-preference) {
+        /* Cross-fade the two original shadow states on compositor layers. */
+        .status-pill { position: relative; animation: none; box-shadow: none; }
+        .status-pill::before, .status-pill::after {
+          content: '';
+          position: absolute;
+          inset: -1px;
+          border-radius: inherit;
+          pointer-events: none;
+          will-change: opacity;
+          animation: mobilePillPulse 3.6s ease-in-out infinite;
+        }
+        .status-pill::before {
+          box-shadow: var(--glass-inset), 0 0 0 4px rgba(74,255,122,.04), 0 10px 28px rgba(0,0,0,.36), 0 0 18px rgba(74,255,122,.12);
+          animation-delay: -1.8s;
+        }
+        .status-pill::after {
+          box-shadow: var(--glass-inset), 0 0 0 5px rgba(74,255,122,.08), 0 12px 34px rgba(0,0,0,.42), 0 0 32px rgba(74,255,122,.24);
+        }
+        @keyframes mobilePillPulse {
+          0%, 100% { opacity: 0; }
+          50% { opacity: 1; }
+        }
+      }
+      .modal-scroll { touch-action: pan-y pinch-zoom; }
+      .rule-trigger {
+        touch-action: pan-y pinch-zoom;
+        -webkit-touch-callout: none;
+        -webkit-user-select: none;
+        user-select: none;
+      }
       .tools-body { will-change: scroll-position; }
 
       /* Keep the stationary glass separate from the scrolling content. */
@@ -2417,9 +2448,22 @@
       document.addEventListener('touchstart', (e) => {
         const t = e.touches[0];
         const target = e.target.closest && e.target.closest('.specular');
+        // A gesture on a rule stays native until the browser recognizes a tap.
+        if (e.target.closest('.rule-trigger')) return;
         if (t && target) updateSpot(target, t.clientX, t.clientY);
       }, { passive: true });
+      document.addEventListener('click', (e) => {
+        if (!e.target.closest('.rule-trigger') || !e.detail ||
+            !(e.pointerType === 'touch' || e.sourceCapabilities?.firesTouchEvents ||
+              (!e.pointerType && phoneView.matches))) return;
+        const target = e.target.closest('.specular');
+        if (target) {
+          updateSpot(target, e.clientX, e.clientY);
+          setTimeout(() => target.style.setProperty('--glow-o', '0'), 220);
+        }
+      }, { passive: true });
       const releaseTouchGlow = (e) => {
+        if (e.target.closest('.rule-trigger')) return;
         const target = e.target.closest && e.target.closest('.specular');
         if (target) setTimeout(() => target.style.setProperty('--glow-o', '0'), 220);
       };
