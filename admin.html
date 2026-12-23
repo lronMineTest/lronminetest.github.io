@@ -1212,9 +1212,13 @@
                   '<div class="field"><label>Баллы</label><input class="input" data-rtf="pts" value="' + escapeHtml(rt.pts) + '" /></div>' +
                   '<div class="field"><label>Описание</label><input class="input" data-rtf="desc" value="' + escapeHtml(rt.desc) + '" /></div>' +
                 '</div>' +
-                '<div style="display:flex;align-items:center;justify-content:space-between;">' +
+                '<div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;flex-wrap:wrap;">' +
                   '<label class="check-row"><input type="checkbox" data-rtf="epic"' + (rt.epic ? ' checked' : '') + ' /><span>Выделить золотым (на всю ширину)</span></label>' +
-                  '<button type="button" class="btn sm danger" data-rtact="del">Удалить</button>' +
+                  '<div class="rule-card-actions">' +
+                    '<button type="button" class="btn sm" data-rtact="up"' + (rti === 0 ? ' disabled' : '') + ' aria-label="Сдвинуть выше">↑</button>' +
+                    '<button type="button" class="btn sm" data-rtact="down"' + (rti === sec.rates.length - 1 ? ' disabled' : '') + ' aria-label="Сдвинуть ниже">↓</button>' +
+                    '<button type="button" class="btn sm danger" data-rtact="del">Удалить</button>' +
+                  '</div>' +
                 '</div>' +
               '</div>'
             ).join('') +
@@ -1294,9 +1298,26 @@
         card.querySelectorAll('[data-ract]').forEach((b) => {
           b.addEventListener('click', () => {
             const act = b.dataset.ract;
-            if (act === 'del') sec.rules.splice(ri, 1);
-            if (act === 'up' && ri > 0) [sec.rules[ri - 1], sec.rules[ri]] = [sec.rules[ri], sec.rules[ri - 1]];
-            if (act === 'down' && ri < sec.rules.length - 1) [sec.rules[ri + 1], sec.rules[ri]] = [sec.rules[ri], sec.rules[ri + 1]];
+            const swapRulesAndNumbers = (i, j) => {
+              const oldNi = sec.rules[i].n;
+              const oldNj = sec.rules[j].n;
+              [sec.rules[i], sec.rules[j]] = [sec.rules[j], sec.rules[i]];
+              sec.rules[i].n = oldNi;
+              sec.rules[j].n = oldNj;
+            };
+            if (act === 'del') {
+              sec.rules.splice(ri, 1);
+              // Auto-renumber dotted numeric rules (e.g. 1.1, 1.2, 1.3) after delete
+              let k = 1;
+              sec.rules.forEach((rule) => {
+                if (/^\d+\.\d+$/.test(String(rule.n || '').trim())) {
+                  rule.n = sec.id + '.' + k;
+                  k++;
+                }
+              });
+            }
+            if (act === 'up' && ri > 0) swapRulesAndNumbers(ri - 1, ri);
+            if (act === 'down' && ri < sec.rules.length - 1) swapRulesAndNumbers(ri, ri + 1);
             markDirty(true); renderSectionEditor();
           });
         });
@@ -1310,9 +1331,14 @@
             markDirty(true);
           });
         });
-        card.querySelector('[data-rtact="del"]').addEventListener('click', () => {
-          sec.rates.splice(rti, 1);
-          markDirty(true); renderSectionEditor();
+        card.querySelectorAll('[data-rtact]').forEach((b) => {
+          b.addEventListener('click', () => {
+            const act = b.dataset.rtact;
+            if (act === 'del') sec.rates.splice(rti, 1);
+            if (act === 'up' && rti > 0) [sec.rates[rti - 1], sec.rates[rti]] = [sec.rates[rti], sec.rates[rti - 1]];
+            if (act === 'down' && rti < sec.rates.length - 1) [sec.rates[rti + 1], sec.rates[rti]] = [sec.rates[rti], sec.rates[rti + 1]];
+            markDirty(true); renderSectionEditor();
+          });
         });
       });
     }
